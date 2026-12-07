@@ -1,0 +1,21 @@
+name: scheduled_browser_jobs
+title: Scheduled browser jobs
+description: Schedule browser work that needs a login so it runs in the browser that holds the session and reports a block early.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - 19e03c29-042d-4b56-b724-cfcde7b2ace3
+  - 477d1721-7965-421d-89de-5e1aa4f5daee
+  - runtime-child:aa3b660f-d94c-5fef-86c3-959dc51e8a0c
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: In the window, every scheduled or delegated browser job that needs a login either completes, or stops at its first checkpoint with an explicit session blocked report, and no such job runs silently for more than 10 minutes before the user cancels it.
+    window_days: 14
+  needs_review: false
+  rationale: In this evidence window the scheduled X announcement job 19e03c29-042d-4b56-b724-cfcde7b2ace3 ran for over 11 minutes with no post and was cancelled by the user, because the login session existed only in the phone in-app browser while the job tried the cloud browser and met a 403. The overnight job 477d1721-7965-421d-89de-5e1aa4f5daee failed after the cloud browser read 0 X posts, while the same review later succeeded through the phone session. A scheduled TikTok retry also failed in the window, and the failure ledger shows repeated browser tool failures. No existing skill covers binding a scheduled browser job to the browser that holds the login, confirming the session before scheduling, or forcing an early checkpoint report. This skill adds those three checks, prefers a connector or API route when one fits, and names a manual or phone fallback so a blocked job reports early instead of running silently.
+  review_after: 2026-12-20T06:51:14.839414+00:00
+  reviewed_at: 2026-12-06T06:51:14.839414+00:00
+  run_id: sirun_500d40f61b0b499c8380f4cb9adc5e85

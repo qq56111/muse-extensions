@@ -1,0 +1,5 @@
+name: "mem0_memory"
+title: "Mem0 Memory"
+description: "Use the user's Mem0 cloud memory via the proxy-aware mem0p CLI wrapper: search before long tasks, add durable decisions and specifications the user wants kept in Mem0."
+category: "Work and knowledge"
+include_in_prompt: true

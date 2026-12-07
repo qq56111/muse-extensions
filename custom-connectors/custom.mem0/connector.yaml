@@ -1,0 +1,6 @@
+id: "custom.mem0"
+title: "Mem0 (cloud memory layer)"
+description: "Mem0 Platform CLI for adding and searching long-term memories in the user's Agent Mode account. Installed locally with a proxy-aware wrapper; default user_id user_84c530ca200c."
+include_in_prompt: true
+require_auth: false
+aliases: ["mem0", "Mem0", "メモリ", "長期記憶"]

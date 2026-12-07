@@ -1,0 +1,6 @@
+id: "custom.cdmeta-tts"
+title: "CD Meta TTS Server"
+description: "Call the user's Cloud Run TTS server (tts-server, project tts-server-cd-meta) to generate narration audio and SRT subtitles from a Notion Articles page. The Notion integration token is supplied from the Secure Vault via the X-Notion-Token header."
+include_in_prompt: true
+require_auth: true
+aliases: ["TTS server", "音声生成サーバー"]

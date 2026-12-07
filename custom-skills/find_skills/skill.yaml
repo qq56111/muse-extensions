@@ -1,0 +1,5 @@
+name: "find_skills"
+title: "Find Skills"
+description: "Discover and install agent skills from the open skills ecosystem (skills.sh) via the Skills CLI (npx skills): search by keyword, check install counts and source reputation, and install with the user's approval."
+category: "Work and knowledge"
+include_in_prompt: true

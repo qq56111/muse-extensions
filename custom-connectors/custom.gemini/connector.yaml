@@ -1,0 +1,6 @@
+id: "custom.gemini"
+title: "Gemini"
+description: "Call the Google Gemini API (model listing and text generation) through the user's registered API key, for orchestration work such as long-text summarization and second-opinion drafting."
+include_in_prompt: true
+require_auth: true
+aliases: ["Google Gemini", "Gemini API"]

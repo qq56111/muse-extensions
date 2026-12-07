@@ -1,0 +1,6 @@
+id: "custom.claude"
+title: "Claude"
+description: "Call the Anthropic Claude API (model listing and Messages) through the user's registered API key, for orchestration work such as second-opinion critique and alternate drafting."
+include_in_prompt: true
+require_auth: true
+aliases: ["Anthropic", "Claude API"]
