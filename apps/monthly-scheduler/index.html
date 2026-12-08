@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>月次スケジューラ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-density="compact">
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 class="app-title">月次スケジューラ</h1>
+        <div class="month-nav" role="group" aria-label="表示月の切替">
+          <button type="button" class="icon-btn" id="prevMonthBtn" title="前の月" aria-label="前の月">◀</button>
+          <span class="month-label" id="activeMonthLabel">2026年12月</span>
+          <button type="button" class="icon-btn" id="nextMonthBtn" title="次の月" aria-label="次の月">▶</button>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="density-toggle" role="group" aria-label="表示密度">
+          <button type="button" class="density-btn is-active" data-density="compact" id="densityCompactBtn">コンパクト</button>
+          <button type="button" class="density-btn" data-density="normal" id="densityNormalBtn">通常</button>
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="recordAnnounceBtn" title="チェーンの現在の掲載予定日を告知日として記録します">
+          <span>📢 告知を記録</span>
+          <span class="announce-meta" id="announceMeta"></span>
+        </button>
+
+        <button type="button" class="btn btn-primary" id="openAddModalBtn">＋ 作品を追加</button>
+
+        <details class="utility-menu" id="utilityMenu">
+          <summary class="icon-btn" title="データ管理メニュー" aria-label="データ管理メニュー">⋯</summary>
+          <div class="utility-dropdown">
+            <button type="button" class="dropdown-item" id="exportJsonBtn">JSONを書き出す</button>
+            <button type="button" class="dropdown-item" id="importJsonBtn">JSONを読み込む</button>
+            <hr class="dropdown-divider">
+            <button type="button" class="dropdown-item is-danger" id="resetSeedBtn">初期データに戻す</button>
+          </div>
+        </details>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <!-- 充足ストリップ -->
+    <section class="strip-panel" aria-label="月次充足ストリップ">
+      <div class="strip-header">
+        <div class="strip-title-group">
+          <span class="strip-title">充足ストリップ</span>
+          <span class="strip-basis">（掲載予定日基準・空き日クリックでプールから挿入）</span>
+          <span class="strip-stats" id="stripStats"></span>
+        </div>
+        <div class="strip-legend" aria-label="凡例">
+          <span class="legend-item"><i class="legend-swatch is-published"></i>公開済</span>
+          <span class="legend-item"><i class="legend-swatch is-filled"></i>埋まり</span>
+          <span class="legend-item"><i class="legend-swatch is-locked"></i>ロック</span>
+          <span class="legend-item"><i class="legend-swatch is-duplicate"></i>重複</span>
+          <span class="legend-item"><i class="legend-swatch is-empty"></i>空き</span>
+        </div>
+      </div>
+      <div class="strip-grid" id="fulfillmentStrip" role="list"></div>
+    </section>
+
+    <!-- 3リストボード -->
+    <main class="board">
+      <!-- 1. 未確定プール -->
+      <section class="column column-pool" aria-label="未確定プール">
+        <div class="column-header">
+          <div class="column-title-row">
+            <h2 class="column-title">未確定プール</h2>
+            <span class="count-badge" id="poolCount">0</span>
+          </div>
+          <button type="button" class="col-add-btn" id="quickAddPoolBtn" title="未確定プールに作品を追加">＋</button>
+        </div>
+
+        <div class="column-tools">
+          <input type="search" id="poolSearchInput" class="tool-input" placeholder="タイトル・作者・メモを検索…" aria-label="未確定プールを検索">
+          <select id="poolGenreFilter" class="tool-select" aria-label="ジャンルで絞り込み">
+            <option value="">全ジャンル</option>
+          </select>
+        </div>
+
+        <div class="card-list" id="poolList" data-list="pool"></div>
+      </section>
+
+      <!-- 2. 書く順番チェーン -->
+      <section class="column column-chain" aria-label="書く順番チェーン">
+        <div class="column-header">
+          <div class="column-title-row">
+            <h2 class="column-title">書く順番チェーン</h2>
+            <span class="count-badge" id="chainCount">0</span>
+            <span class="mismatch-summary-badge" id="mismatchSummaryBadge" hidden></span>
+          </div>
+          <button type="button" class="col-add-btn" id="quickAddChainBtn" title="書く順番チェーンに作品を追加">＋</button>
+        </div>
+
+        <p class="column-hint">
+          ドラッグで順序変更（対象区間の掲載予定日を昇順に再配分・🔒ロックは固定・公開日は不変）。カードクリックで展開。
+        </p>
+
+        <div class="card-list" id="chainList" data-list="chain"></div>
+      </section>
+
+      <!-- 3. 公開済み (月別アーカイブ) -->
+      <section class="column column-published" aria-label="公開済み">
+        <div class="column-header">
+          <div class="column-title-row">
+            <h2 class="column-title">公開済み</h2>
+            <span class="count-badge" id="publishedCount">0</span>
+          </div>
+        </div>
+
+        <div class="policy-banner" role="note">
+          公開済みへの移行は原則として制作側で自動反映されます。各カードの「公開済みにする」ボタンは手動公開した場合の補正用です。
+        </div>
+
+        <div class="archive-list" id="publishedArchive" data-list="published"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 作品を追加モーダル -->
+  <div class="modal-backdrop" id="addModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="addModalTitle">作品を追加</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="addModal" aria-label="閉じる">✕</button>
+      </div>
+      <form id="addWorkForm" class="modal-body">
+        <div class="form-field">
+          <label class="form-label" for="addTitle">作品名 <span class="required-mark">*</span></label>
+          <input type="text" id="addTitle" name="title" class="form-input" required placeholder="例: もしもの愛">
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label class="form-label" for="addCreator">作者 / 監督（任意）</label>
+            <input type="text" id="addCreator" name="creator" class="form-input" placeholder="例: イ・チャンドン">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="addGenre">ジャンル</label>
+            <select id="addGenre" name="genre" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label class="form-label" for="addReleaseDate">公開日（任意・参照用）</label>
+            <input type="date" id="addReleaseDate" name="releaseDate" class="form-input">
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="addScheduledDate">掲載予定日（任意）</label>
+            <input type="date" id="addScheduledDate" name="scheduledDate" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addDraftFile">原稿ファイル名（任意）</label>
+          <input type="text" id="addDraftFile" name="draftFile" class="form-input" placeholder="例: 2026-12-10-moshimo.md">
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addMemo">メモ（任意）</label>
+          <input type="text" id="addMemo" name="memo" class="form-input" placeholder="補足や企画メモ">
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">追加先</span>
+          <div class="segmented-radio">
+            <label class="radio-pill">
+              <input type="radio" name="targetList" value="chain" checked>
+              <span>書く順番チェーン</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="targetList" value="pool">
+              <span>未確定プール</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="addModal">キャンセル</button>
+          <button type="submit" class="btn btn-primary">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 空き日クリック → プール候補選択モーダル -->
+  <div class="modal-backdrop" id="poolPickerModal" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="poolPickerTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="poolPickerTitle">空き日にチェーンへ挿入</h2>
+          <p class="modal-subtitle" id="poolPickerSubtitle"></p>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-modal="poolPickerModal" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="picker-tools">
+          <input type="search" id="pickerSearchInput" class="form-input" placeholder="プール候補を検索…">
+          <select id="pickerGenreFilter" class="form-select">
+            <option value="">全ジャンル</option>
+          </select>
+        </div>
+        <div class="picker-list" id="pickerList"></div>
+        <div class="modal-footer modal-footer-between">
+          <button type="button" class="btn btn-secondary" id="pickerCreateNewBtn">＋ 新規作品をこの日に追加</button>
+          <button type="button" class="btn btn-ghost" data-close-modal="poolPickerModal">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-header">
+        <h2 class="modal-title" id="confirmTitle">確認</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="confirmModal" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message" id="confirmMessage"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="confirmModal">キャンセル</button>
+          <button type="button" class="btn btn-primary" id="confirmOkBtn">実行</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
